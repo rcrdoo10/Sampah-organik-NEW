@@ -73,31 +73,36 @@ function initMainChart() {
             labels: chartLabels,
             datasets: [
                 {
-                    label: "Total Penukaran (Unit)",
+                    label: "Transaksi",
                     data: chartData,
                     borderColor: "#2e7d64",
                     backgroundColor: "rgba(46, 125, 100, 0.1)",
                     borderWidth: 3,
-                    fill: true,
                     tension: 0.3,
+                    fill: true,
                     pointBackgroundColor: "#2e7d64",
-                    pointBorderColor: "#ffffff",
-                    pointRadius: 5,
-                    pointHoverRadius: 7,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
                 },
             ],
         },
         options: {
             responsive: true,
             maintainAspectRatio: true,
+            interaction: { mode: "index", intersect: false },
             plugins: {
                 tooltip: {
                     mode: "index",
                     intersect: false,
                     callbacks: {
                         label: function (context) {
+                            let label = context.dataset.label || "";
+                            let value = context.raw;
                             return (
-                                "Total Penukaran: " + context.raw + " transaksi"
+                                label +
+                                ": " +
+                                value.toLocaleString("id-ID") +
+                                " transaksi"
                             );
                         },
                     },
@@ -109,11 +114,11 @@ function initMainChart() {
             scales: {
                 y: {
                     beginAtZero: true,
-                    grid: { color: "#eef2f5" },
+                    grid: { color: "#e9edf2" },
                     title: {
                         display: true,
-                        text: "Jumlah Penukaran (Unit)",
-                        color: "#5e7c8b",
+                        text: "Jumlah Transaksi",
+                        color: "#5f7c8b",
                     },
                     ticks: {
                         stepSize: 1,
@@ -125,7 +130,7 @@ function initMainChart() {
                     title: {
                         display: true,
                         text: getXAxisTitle(),
-                        color: "#5e7c8b",
+                        color: "#5f7c8b",
                     },
                 },
             },
@@ -375,6 +380,7 @@ function initEventListeners() {
         }
     };
 }
+
 function init() {
     updatePeriodText();
     initMainChart();

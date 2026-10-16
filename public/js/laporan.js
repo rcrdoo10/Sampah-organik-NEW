@@ -3,9 +3,6 @@ let mainChart = null;
 
 console.log("Data from server:", window.initialData);
 
-/* =====================================================
-   FETCH DATA GRAFIK
-   ===================================================== */
 async function fetchChartData(period) {
     try {
         const response = await fetch(`/api/laporan/chart?period=${period}`);
@@ -21,7 +18,6 @@ async function fetchChartData(period) {
         }
     } catch (error) {
         console.error("Error fetching chart data:", error);
-        showNotification("Gagal memuat data grafik", "error");
     }
 }
 
@@ -42,30 +38,50 @@ function createChart(labels, botolData, beratData) {
 
     if (mainChart) mainChart.destroy();
 
+    if (
+        labels.length === 0 ||
+        (labels.length === 1 && labels[0] === "Belum ada data")
+    ) {
+        labels = ["Belum ada data"];
+        botolData = [0];
+        beratData = [0];
+    }
+
     mainChart = new Chart(ctx, {
-        type: "bar",
+        type: "line",
         data: {
             labels: labels,
             datasets: [
                 {
                     label: "Botol",
                     data: botolData,
-                    backgroundColor: "#52b788",
-                    borderRadius: 8,
-                    borderWidth: 0,
+                    borderColor: "#52b788",
+                    backgroundColor: "rgba(82, 183, 136, 0.1)",
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true,
+                    pointBackgroundColor: "#52b788",
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
                 },
                 {
                     label: "Berat (kg)",
                     data: beratData,
-                    backgroundColor: "#e9c46a",
-                    borderRadius: 8,
-                    borderWidth: 0,
+                    borderColor: "#e9c46a",
+                    backgroundColor: "rgba(233, 196, 106, 0.1)",
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true,
+                    pointBackgroundColor: "#e9c46a",
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
                 },
             ],
         },
         options: {
             responsive: true,
             maintainAspectRatio: true,
+            interaction: { mode: "index", intersect: false },
             plugins: {
                 tooltip: {
                     mode: "index",
@@ -96,18 +112,18 @@ function createChart(labels, botolData, beratData) {
                 },
                 x: {
                     grid: { display: false },
-                    title: { display: true, text: "Periode", color: "#5f7c8b" },
+                    ticks: {
+                        maxRotation: 45,
+                        minRotation: 45,
+                        autoSkip: true,
+                        maxTicksLimit: 10,
+                    },
                 },
             },
         },
     });
 }
 
-/* =====================================================
-   UNDUH LAPORAN (.docx)
-   - Ganti metode html2canvas → endpoint /laporan/export-docx
-   - Server generate file Word dari template + data DB
-   ===================================================== */
 function downloadReport() {
     const startDate = document.getElementById("startDate")?.value || "";
     const endDate = document.getElementById("endDate")?.value || "";
@@ -120,28 +136,18 @@ function downloadReport() {
 
     showNotification("📄 Menyiapkan laporan Word...", "info");
 
-    // Trigger download via server (browser akan download otomatis dari response)
+    // ✅ Pakai /api karena route di dalam prefix('api')
     window.location.href = `/api/laporan/export-docx?${params}`;
 
-    // Notifikasi sukses (delay dikit biar kelihatan progres)
     setTimeout(() => {
         showNotification("✅ File laporan sedang diunduh", "success");
     }, 800);
 }
 
-/* =====================================================
-   NOTIFIKASI
-   ===================================================== */
 function showNotification(message, type = "success") {
     const notification = document.createElement("div");
     notification.className = `notification notification-${type}`;
-    notification.innerHTML = `<i class="fas ${
-        type === "success"
-            ? "fa-check-circle"
-            : type === "error"
-              ? "fa-exclamation-circle"
-              : "fa-info-circle"
-    }"></i><span>${message}</span>`;
+    notification.innerHTML = `<i class="fas ${type === "success" ? "fa-check-circle" : type === "error" ? "fa-exclamation-circle" : "fa-info-circle"}"></i><span>${message}</span>`;
     document.body.appendChild(notification);
 
     setTimeout(() => {
@@ -150,9 +156,6 @@ function showNotification(message, type = "success") {
     }, 4000);
 }
 
-/* =====================================================
-   NAVIGASI
-   ===================================================== */
 const navToggle = document.getElementById("navToggle");
 const navigation = document.getElementById("navigation");
 const overlay = document.getElementById("overlay");
@@ -163,14 +166,10 @@ function toggleNav() {
     if (overlay) overlay.classList.toggle("active");
 }
 
-/* =====================================================
-   EVENT LISTENERS
-   ===================================================== */
 function initEventListeners() {
     if (navToggle) navToggle.addEventListener("click", toggleNav);
     if (overlay) overlay.addEventListener("click", toggleNav);
 
-    // Filter periode (weekly / monthly / yearly)
     const filterBtns = document.querySelectorAll(".filter-btn");
     filterBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -181,16 +180,12 @@ function initEventListeners() {
         });
     });
 
-    // Tombol unduh laporan
     const downloadBtn = document.getElementById("downloadReportBtn");
     if (downloadBtn) {
         downloadBtn.addEventListener("click", downloadReport);
     }
 }
 
-/* =====================================================
-   LOGOUT
-   ===================================================== */
 const logoutBtn = document.getElementById("logoutBtn");
 if (logoutBtn) {
     logoutBtn.addEventListener("click", () => {
@@ -198,9 +193,6 @@ if (logoutBtn) {
     });
 }
 
-/* =====================================================
-   INIT
-   ===================================================== */
 async function init() {
     await fetchChartData("weekly");
     initEventListeners();

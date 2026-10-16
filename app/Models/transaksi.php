@@ -8,12 +8,11 @@ class transaksi extends Model
 {
     protected $table = 'transaksi';
     protected $primaryKey = 'id_transaksi';
-    public $incrementing = false;
-    protected $keyType = 'string';
+    public $incrementing = true;
+    protected $keyType = 'int';
     public $timestamps = false;
 
     protected $fillable = [
-        'id_transaksi',
         'poin_transaksi',
         'tanggal_transaksi',
         'jam_transaksi',          // ✅ tambah

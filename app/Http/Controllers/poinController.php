@@ -104,99 +104,91 @@ class poinController extends Controller
     }
     
     public function getChartStats()
-{
-    $userId = session('user_id');
-    
-    if (!$userId) {
-        return response()->json([
-            'success' => false,
-            'labels' => [],
-            'poin_data' => [],
-            'botol_data' => [],
-            'berat_data' => []
-        ]);
-    }
-    
-    $minDate = dataSampah::where('id_user', $userId)
-        ->where('status_scan', 'success')
-        ->min('waktu_scan');
-    
-    $maxDate = dataSampah::where('id_user', $userId)
-        ->where('status_scan', 'success')
-        ->max('waktu_scan');
-    
-    if (!$minDate || !$maxDate) {
-        return response()->json([
-            'success' => true,
-            'labels' => ['Belum ada data'],
-            'poin_data' => [0],
-            'botol_data' => [0],
-            'berat_data' => [0],
-            'period_label' => 'Belum ada data scan'
-        ]);
-    }
-    
-    $startDate = \Carbon\Carbon::parse($minDate);
-    $endDate = \Carbon\Carbon::parse($maxDate);
-    $daysDiff = $startDate->diffInDays($endDate);
-    
-    if ($daysDiff <= 30) {
-        return $this->getDailyData($userId, $startDate, $endDate);
-    } elseif ($daysDiff <= 180) {
-        return $this->getWeeklyChartData($userId, $startDate, $endDate);
-    } else {
-        return $this->getMonthlyChartData($userId, $startDate, $endDate);
-    }
-}
-    
-    private function getDailyData($userId, $startDate, $endDate)
     {
+        $userId = session('user_id');
+
+        if (!$userId) {
+            return response()->json([
+                'success' => false,
+                'labels' => [],
+                'poin_data' => [],
+                'botol_data' => [],
+                'berat_data' => [],
+            ]);
+        }
+
+        $hasData = \App\Models\mencatat::join('data_sampah', 'mencatat.id_sampah', '=', 'data_sampah.id_sampah')
+            ->where('mencatat.id_user', $userId)
+            ->where('data_sampah.status_scan', 'success')
+            ->exists();
+
+        if (!$hasData) {
+            return response()->json([
+                'success' => true,
+                'labels' => ['Belum ada data'],
+                'poin_data' => [0],
+                'botol_data' => [0],
+                'berat_data' => [0],
+                'period_label' => 'Belum ada data scan',
+            ]);
+        }
+
+        // 7 hari terakhir (rolling dari hari ini)
+        $endDate = \Carbon\Carbon::today();
+        $startDate = $endDate->copy()->subDays(6);
+
+        return $this->getDailyData($userId, $startDate, $endDate);
+    }
+    
+    private function getDailyData($userId, $startDate, $endDate) {
         $labels = [];
         $poinData = [];
         $botolData = [];
         $beratData = [];
-        
-        $dailyData = dataSampah::where('id_user', $userId)
-            ->where('status_scan', 'success')
-            ->whereBetween('waktu_scan', [$startDate, $endDate])
+
+        // Ambil data per tanggal dari join mencatat + data_sampah
+        $dailyData = \App\Models\mencatat::join('data_sampah', 'mencatat.id_sampah', '=', 'data_sampah.id_sampah')
+            ->where('mencatat.id_user', $userId)
+            ->where('data_sampah.status_scan', 'success')
+            ->whereBetween('mencatat.tanggal', [$startDate->toDateString(), $endDate->toDateString()])
             ->select(
-                DB::raw('DATE(waktu_scan) as tanggal'),
-                DB::raw('SUM(poin_dapat) as total_poin'),
-                DB::raw('SUM(jumlah_botol) as total_botol'),
-                DB::raw('SUM(berat_botol) as total_berat')
+                DB::raw('mencatat.tanggal as tanggal'),
+                DB::raw('SUM(data_sampah.poin_dapat) as total_poin'),
+                DB::raw('SUM(mencatat.jumlah_botol) as total_botol'),
+                DB::raw('SUM(data_sampah.berat_botol) as total_berat')
             )
-            ->groupBy('tanggal')
-            ->orderBy('tanggal', 'asc')
+            ->groupBy('mencatat.tanggal')
+            ->orderBy('mencatat.tanggal', 'asc')
             ->get();
-        
+
         $dataByDate = [];
         foreach ($dailyData as $item) {
             $dataByDate[$item->tanggal] = [
                 'poin' => $item->total_poin,
                 'botol' => $item->total_botol,
-                'berat' => $item->total_berat
+                'berat' => $item->total_berat,
             ];
         }
-        
+
         $currentDate = $startDate->copy();
         while ($currentDate <= $endDate) {
             $dateStr = $currentDate->format('Y-m-d');
             $labels[] = $currentDate->format('d M');
-            $poinData[] = isset($dataByDate[$dateStr]) ? $dataByDate[$dateStr]['poin'] : 0;
-            $botolData[] = isset($dataByDate[$dateStr]) ? $dataByDate[$dateStr]['botol'] : 0;
-            $beratData[] = isset($dataByDate[$dateStr]) ? $dataByDate[$dateStr]['berat'] : 0;
+            $poinData[] = isset($dataByDate[$dateStr]) ? (int) $dataByDate[$dateStr]['poin'] : 0;
+            $botolData[] = isset($dataByDate[$dateStr]) ? (int) $dataByDate[$dateStr]['botol'] : 0;
+            $beratData[] = isset($dataByDate[$dateStr]) ? (float) $dataByDate[$dateStr]['berat'] : 0;
             $currentDate->addDay();
         }
-        
+
         $periodText = $startDate->format('d M Y') . ' - ' . $endDate->format('d M Y');
-        
+
         return response()->json([
             'success' => true,
             'labels' => $labels,
             'poin_data' => $poinData,
             'botol_data' => $botolData,
             'berat_data' => $beratData,
-            'period_label' => 'Periode: ' . $periodText . ' (' . count($labels) . ' hari)'
+            'period_label' => 'Periode: ' . $periodText . ' (' . count($labels) . ' hari)',
         ]);
     }
     
@@ -207,45 +199,44 @@ class poinController extends Controller
         $botolData = [];
         $beratData = [];
         $weeks = [];
-        
+
         $startOfWeek = $startDate->copy()->startOfWeek();
         $endOfWeek = $endDate->copy()->endOfWeek();
-        
+
         $currentStart = $startOfWeek->copy();
         $weekNumber = 1;
-        
+
         while ($currentStart <= $endOfWeek) {
             $currentEnd = $currentStart->copy()->endOfWeek();
-            
-            $data = dataSampah::where('id_user', $userId)
-                ->where('status_scan', 'success')
-                ->whereBetween('waktu_scan', [$currentStart, $currentEnd])
+
+            $data = \App\Models\mencatat::join('data_sampah', 'mencatat.id_sampah', '=', 'data_sampah.id_sampah')
+                ->where('mencatat.id_user', $userId)
+                ->where('data_sampah.status_scan', 'success')
+                ->whereBetween('mencatat.tanggal', [$currentStart->toDateString(), $currentEnd->toDateString()])
                 ->select(
-                    DB::raw('SUM(poin_dapat) as total_poin'),
-                    DB::raw('SUM(jumlah_botol) as total_botol'),
-                    DB::raw('SUM(berat_botol) as total_berat')
+                    DB::raw('SUM(data_sampah.poin_dapat) as total_poin'),
+                    DB::raw('SUM(mencatat.jumlah_botol) as total_botol'),
+                    DB::raw('SUM(data_sampah.berat_botol) as total_berat')
                 )
                 ->first();
-            
+
             $labels[] = "Minggu $weekNumber";
             $poinData[] = (int) ($data->total_poin ?? 0);
             $botolData[] = (int) ($data->total_botol ?? 0);
             $beratData[] = (float) ($data->total_berat ?? 0);
-            
+
             $weeks[] = $currentStart->format('d M') . ' - ' . $currentEnd->format('d M');
             $currentStart->addWeek();
             $weekNumber++;
         }
-        
-        $periodText = implode(', ', $weeks);
-        
+
         return response()->json([
             'success' => true,
             'labels' => $labels,
             'poin_data' => $poinData,
             'botol_data' => $botolData,
             'berat_data' => $beratData,
-            'period_label' => 'Mingguan: ' . $periodText
+            'period_label' => 'Mingguan: ' . implode(', ', $weeks),
         ]);
     }
     
@@ -256,20 +247,21 @@ class poinController extends Controller
         $botolData = [];
         $beratData = [];
         $months = [];
-        
-        $monthlyData = dataSampah::where('id_user', $userId)
-            ->where('status_scan', 'success')
-            ->whereBetween('waktu_scan', [$startDate, $endDate])
+
+        $monthlyData = \App\Models\mencatat::join('data_sampah', 'mencatat.id_sampah', '=', 'data_sampah.id_sampah')
+            ->where('mencatat.id_user', $userId)
+            ->where('data_sampah.status_scan', 'success')
+            ->whereBetween('mencatat.tanggal', [$startDate->toDateString(), $endDate->toDateString()])
             ->select(
-                DB::raw('DATE_FORMAT(waktu_scan, "%Y-%m") as bulan'),
-                DB::raw('SUM(poin_dapat) as total_poin'),
-                DB::raw('SUM(jumlah_botol) as total_botol'),
-                DB::raw('SUM(berat_botol) as total_berat')
+                DB::raw('DATE_FORMAT(mencatat.tanggal, "%Y-%m") as bulan'),
+                DB::raw('SUM(data_sampah.poin_dapat) as total_poin'),
+                DB::raw('SUM(mencatat.jumlah_botol) as total_botol'),
+                DB::raw('SUM(data_sampah.berat_botol) as total_berat')
             )
             ->groupBy('bulan')
             ->orderBy('bulan', 'asc')
             ->get();
-        
+
         foreach ($monthlyData as $item) {
             $date = \Carbon\Carbon::createFromFormat('Y-m', $item->bulan);
             $labels[] = $date->format('M Y');
@@ -278,62 +270,72 @@ class poinController extends Controller
             $beratData[] = (float) ($item->total_berat ?? 0);
             $months[] = $date->format('M Y');
         }
-        
+
         $periodText = !empty($months) ? $months[0] . ' s/d ' . end($months) : 'Tidak ada data';
-        
+
         return response()->json([
             'success' => true,
             'labels' => $labels,
             'poin_data' => $poinData,
             'botol_data' => $botolData,
             'berat_data' => $beratData,
-            'period_label' => 'Bulanan: ' . $periodText
+            'period_label' => 'Bulanan: ' . $periodText,
         ]);
     }
     
     public function getHistory()
     {
         $userId = session('user_id');
-        
+
         if (!$userId) {
-            return response()->json([
-                'success' => false,
-                'data' => []
-            ]);
+            return response()->json(['success' => false, 'data' => []]);
         }
-        
-        $histories = dataSampah::where('id_user', $userId)
-            ->where('status_scan', 'success')
-            ->orderBy('id_sampah', 'desc')
+
+        $histories = \App\Models\mencatat::join('data_sampah', 'mencatat.id_sampah', '=', 'data_sampah.id_sampah')
+            ->where('mencatat.id_user', $userId)
+            ->where('data_sampah.status_scan', 'success')
+            ->select(
+                'data_sampah.id_sampah',
+                'data_sampah.berat_botol',
+                'data_sampah.poin_dapat',
+                'data_sampah.waktu_scan',
+                'data_sampah.status_scan',
+                'mencatat.jumlah_botol',
+                'mencatat.tanggal as waktu_scan',
+                'mencatat.waktu as jam_scan'
+            )
+            ->orderBy('data_sampah.id_sampah', 'desc')
             ->limit(10)
             ->get();
-        
-        return response()->json([
-            'success' => true,
-            'data' => $histories
-        ]);
+
+        return response()->json(['success' => true, 'data' => $histories]);
     }
     
     public function getAllHistory()
     {
         $userId = session('user_id');
-        
+
         if (!$userId) {
-            return response()->json([
-                'success' => false,
-                'data' => []
-            ]);
+            return response()->json(['success' => false, 'data' => []]);
         }
-        
-        $histories = dataSampah::where('id_user', $userId)
-            ->where('status_scan', 'success')
-            ->orderBy('id_sampah', 'desc')
+
+        $histories = \App\Models\mencatat::join('data_sampah', 'mencatat.id_sampah', '=', 'data_sampah.id_sampah')
+            ->where('mencatat.id_user', $userId)
+            ->where('data_sampah.status_scan', 'success')
+            ->select(
+                'data_sampah.id_sampah',
+                'data_sampah.berat_botol',
+                'data_sampah.poin_dapat',
+                'data_sampah.waktu_scan',
+                'data_sampah.status_scan',
+                'mencatat.jumlah_botol',
+                'mencatat.tanggal as waktu_scan',
+                'mencatat.waktu as jam_scan'
+            )
+            ->orderBy('data_sampah.id_sampah', 'desc')
             ->get();
-        
-        return response()->json([
-            'success' => true,
-            'data' => $histories
-        ]);
+
+        return response()->json(['success' => true, 'data' => $histories]);
     }
     
     public function updatePoin(Request $request)

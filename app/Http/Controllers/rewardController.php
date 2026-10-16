@@ -259,13 +259,9 @@ class rewardController extends Controller
             session(['user_poin' => $user->total_poin]);
 
             $now = now();
-            $suffix = $now->format('YmdHisu') . rand(100, 999);
 
-            $transactionId = 'TXN' . $suffix;
-            $menukarkanId = 'MNK' . $suffix;
-
-            transaksi::create([
-                'id_transaksi' => $transactionId,
+            // 1. SIMPAN KE TABEL TRANSAKSI (auto increment)
+            $transaksi = transaksi::create([
                 'id_user' => $userId,
                 'poin_transaksi' => $request->total_points,
                 'tanggal_transaksi' => $now->toDateString(),
@@ -273,8 +269,11 @@ class rewardController extends Controller
                 'status_transaksi' => 0,
             ]);
 
+            // Ambil ID transaksi yang baru di-generate
+            $transactionId = $transaksi->id_transaksi;
+
+            // 2. SIMPAN KE TABEL MENUKARKAN (auto increment)
             menukarkan::create([
-                'id_menukarkan' => $menukarkanId,
                 'id_transaksi' => $transactionId,
                 'id_reward' => $reward->id_reward,
                 'jumlah_reward' => $request->quantity,

@@ -20,7 +20,7 @@ function updateDashboardNumbers() {
             Number(totalBerat).toLocaleString("id-ID", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
-            });
+            }) + " kg";
     }
 }
 
@@ -161,19 +161,20 @@ function createEmptyChart() {
     createChart(["Tidak ada data"], [0], [0], [0]);
 }
 
-function formatTanggal(waktuScan, jamScan) {
+function formatTanggalSaja(waktuScan) {
     if (!waktuScan) return "-";
 
     let date = new Date(waktuScan);
-    let tanggal = date.toLocaleDateString("id-ID", {
+    return date.toLocaleDateString("id-ID", {
         day: "numeric",
         month: "long",
         year: "numeric",
     });
+}
 
-    let jam = jamScan ? jamScan.substring(0, 5) : "00:00";
-
-    return `${tanggal}, ${jam}`;
+function formatJamSaja(jamScan) {
+    if (!jamScan) return "00:00";
+    return jamScan.substring(0, 5);
 }
 
 async function getHistory() {
@@ -186,7 +187,8 @@ async function getHistory() {
 
         if (data.success && data.data && data.data.length > 0) {
             allHistoryData = data.data.map((item) => ({
-                tanggal: formatTanggal(item.waktu_scan, item.jam_scan),
+                tanggal: formatTanggalSaja(item.waktu_scan),
+                jam: formatJamSaja(item.jam_scan),
                 botol: item.jumlah_botol + " Botol",
                 berat: (item.berat_botol || 0) + " kg",
                 poin: "+" + item.poin_dapat,
@@ -217,7 +219,8 @@ async function getAllHistory() {
 
         if (data.success && data.data && data.data.length > 0) {
             const formattedData = data.data.map((item) => ({
-                tanggal: formatTanggal(item.waktu_scan, item.jam_scan),
+                tanggal: formatTanggalSaja(item.waktu_scan),
+                jam: formatJamSaja(item.jam_scan),
                 botol: item.jumlah_botol + " Botol",
                 berat: (item.berat_botol || 0) + " kg",
                 poin: "+" + item.poin_dapat,
@@ -244,7 +247,7 @@ function renderHistoryTable() {
 
     if (recentData.length === 0) {
         tbody.innerHTML =
-            '<tr><td colspan="5" style="text-align:center;">Belum ada riwayat scan<\/td><\/tr>';
+            '<tr><td colspan="5" style="text-align:center;">Belum ada riwayat scan</td></tr>';
         return;
     }
 
@@ -252,7 +255,7 @@ function renderHistoryTable() {
         const row = tbody.insertRow();
         row.insertCell(0).innerHTML = `
             <div>${item.tanggal}</div>
-            <small style="color:#999;">${item.jam || "00:00"}</small>
+            <small style="color:#999;">${item.jam}</small>
         `;
         row.insertCell(1).innerText = item.botol;
         row.insertCell(2).innerText = item.berat;
@@ -271,13 +274,16 @@ function renderFullHistoryTable(historyData) {
 
     if (!historyData || historyData.length === 0) {
         tbody.innerHTML =
-            '<tr><td colspan="5" style="text-align:center;">Belum ada riwayat scan<\/td><\/tr>';
+            '<tr><td colspan="5" style="text-align:center;">Belum ada riwayat scan</td></tr>';
         return;
     }
 
     historyData.forEach((item) => {
         const row = tbody.insertRow();
-        row.insertCell(0).innerText = item.tanggal;
+        row.insertCell(0).innerHTML = `
+            <div>${item.tanggal}</div>
+            <small style="color:#999;">${item.jam}</small>
+        `;
         row.insertCell(1).innerText = item.botol;
         row.insertCell(2).innerText = item.berat;
         row.insertCell(3).innerHTML =
@@ -292,7 +298,7 @@ const lihatSemuaBtn = document.getElementById("lihatSemuaRiwayatBtn");
 const fullHistoryClose = document.querySelector(".full-history-close");
 
 function openFullHistoryModal() {
-    getAllHistory(); 
+    getAllHistory();
     if (fullHistoryModal) fullHistoryModal.style.display = "block";
     document.body.style.overflow = "hidden";
 }

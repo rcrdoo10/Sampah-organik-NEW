@@ -13,7 +13,6 @@ class dataSampah extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'id_sampah',
         'berat_botol',
         'total_botol',
         'poin_dapat',

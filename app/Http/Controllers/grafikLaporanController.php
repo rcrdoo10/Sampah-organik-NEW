@@ -15,29 +15,14 @@ class grafikLaporanController extends Controller
     // =========================================================
     public function getStats()
     {
-        $userRole = session('user_role');
-        $userId = session('user_id');
-
-        $allowedRoles = ['petugas', 'psl', 'rektorat'];
-
-        if (in_array($userRole, $allowedRoles)) {
-            $totalBotol = dataSampah::where('status_scan', 'success')->sum('jumlah_botol');
-            $totalBerat = dataSampah::where('status_scan', 'success')->sum('berat_botol');
-        } else {
-            $totalBotol = dataSampah::where('id_user', $userId)
-                ->where('status_scan', 'success')
-                ->sum('jumlah_botol');
-
-            $totalBerat = dataSampah::where('id_user', $userId)
-                ->where('status_scan', 'success')
-                ->sum('berat_botol');
-        }
+        $totalBotol = dataSampah::where('status_scan', 'success')->sum('total_botol');
+        $totalBerat = dataSampah::where('status_scan', 'success')->sum('berat_botol');
 
         return response()->json([
             'success' => true,
             'total_botol' => (int) ($totalBotol ?? 0),
             'total_berat' => (float) ($totalBerat ?? 0),
-            'role' => $userRole,
+            'role' => session('user_role'),
         ]);
     }
 
@@ -408,22 +393,17 @@ class grafikLaporanController extends Controller
     // =========================================================
     public function getWeeklyData($isPetugas = false)
     {
-        $userId = session('user_id');
         $weeklyBotol = [];
         $weeklyBerat = [];
         $weekLabels = [];
         $weeks = [];
 
-        $queryLastDate = dataSampah::where('status_scan', 'success');
-        if (!$isPetugas) {
-            $queryLastDate->where('id_user', $userId);
-        }
-        $lastDate = $queryLastDate->max('waktu_scan');
+        $lastDate = dataSampah::where('status_scan', 'success')->max('waktu_scan');
 
         if (!$lastDate) {
             return [
                 'success' => true,
-                'labels' => ['Tidak ada data'],
+                'labels' => ['Belum ada data'],
                 'botol_data' => [0],
                 'berat_data' => [0],
                 'period_label' => 'Belum ada data scan',
@@ -438,17 +418,12 @@ class grafikLaporanController extends Controller
 
             $weekLabels[] = 'Minggu ' . (4 - $i);
 
-            $query = dataSampah::where('status_scan', 'success')
-                ->whereBetween('waktu_scan', [$weekStart, $weekEnd]);
-
-            if (!$isPetugas) {
-                $query->where('id_user', $userId);
-            }
-
-            $data = $query->select(
-                DB::raw('COALESCE(SUM(jumlah_botol), 0) as total_botol'),
-                DB::raw('COALESCE(SUM(berat_botol), 0) as total_berat')
-            )->first();
+            $data = dataSampah::where('status_scan', 'success')
+                ->whereBetween('waktu_scan', [$weekStart, $weekEnd])
+                ->select(
+                    DB::raw('COALESCE(SUM(total_botol), 0) as total_botol'),
+                    DB::raw('COALESCE(SUM(berat_botol), 0) as total_berat')
+                )->first();
 
             $weeklyBotol[] = (int) ($data->total_botol ?? 0);
             $weeklyBerat[] = (float) ($data->total_berat ?? 0);
@@ -470,27 +445,18 @@ class grafikLaporanController extends Controller
     // =========================================================
     public function getMonthlyData($isPetugas = false)
     {
-        $userId = session('user_id');
         $monthlyBotol = [];
         $monthlyBerat = [];
         $monthLabels = [];
         $months = [];
 
-        $queryMin = dataSampah::where('status_scan', 'success');
-        $queryMax = dataSampah::where('status_scan', 'success');
-
-        if (!$isPetugas) {
-            $queryMin->where('id_user', $userId);
-            $queryMax->where('id_user', $userId);
-        }
-
-        $minDate = $queryMin->min('waktu_scan');
-        $maxDate = $queryMax->max('waktu_scan');
+        $minDate = dataSampah::where('status_scan', 'success')->min('waktu_scan');
+        $maxDate = dataSampah::where('status_scan', 'success')->max('waktu_scan');
 
         if (!$minDate || !$maxDate) {
             return [
                 'success' => true,
-                'labels' => ['Tidak ada data'],
+                'labels' => ['Belum ada data'],
                 'botol_data' => [0],
                 'berat_data' => [0],
                 'period_label' => 'Belum ada data scan',
@@ -509,17 +475,12 @@ class grafikLaporanController extends Controller
 
             $monthLabels[] = $monthStart->translatedFormat('M Y');
 
-            $query = dataSampah::where('status_scan', 'success')
-                ->whereBetween('waktu_scan', [$monthStart, $monthEnd]);
-
-            if (!$isPetugas) {
-                $query->where('id_user', $userId);
-            }
-
-            $data = $query->select(
-                DB::raw('COALESCE(SUM(jumlah_botol), 0) as total_botol'),
-                DB::raw('COALESCE(SUM(berat_botol), 0) as total_berat')
-            )->first();
+            $data = dataSampah::where('status_scan', 'success')
+                ->whereBetween('waktu_scan', [$monthStart, $monthEnd])
+                ->select(
+                    DB::raw('COALESCE(SUM(total_botol), 0) as total_botol'),
+                    DB::raw('COALESCE(SUM(berat_botol), 0) as total_berat')
+                )->first();
 
             $monthlyBotol[] = (int) ($data->total_botol ?? 0);
             $monthlyBerat[] = (float) ($data->total_berat ?? 0);
@@ -540,26 +501,22 @@ class grafikLaporanController extends Controller
     // =========================================================
     public function getYearlyData($isPetugas = false)
     {
-        $userId = session('user_id');
         $yearlyBotol = [];
         $yearlyBerat = [];
         $yearLabels = [];
 
-        $queryMin = dataSampah::where('status_scan', 'success');
-        $queryMax = dataSampah::where('status_scan', 'success');
+        $minYear = dataSampah::where('status_scan', 'success')
+            ->select(DB::raw('YEAR(MIN(waktu_scan)) as tahun'))
+            ->value('tahun');
 
-        if (!$isPetugas) {
-            $queryMin->where('id_user', $userId);
-            $queryMax->where('id_user', $userId);
-        }
-
-        $minYear = $queryMin->select(DB::raw('YEAR(MIN(waktu_scan)) as tahun'))->value('tahun');
-        $maxYear = $queryMax->select(DB::raw('YEAR(MAX(waktu_scan)) as tahun'))->value('tahun');
+        $maxYear = dataSampah::where('status_scan', 'success')
+            ->select(DB::raw('YEAR(MAX(waktu_scan)) as tahun'))
+            ->value('tahun');
 
         if (!$minYear || !$maxYear) {
             return [
                 'success' => true,
-                'labels' => ['Tidak ada data'],
+                'labels' => ['Belum ada data'],
                 'botol_data' => [0],
                 'berat_data' => [0],
                 'period_label' => 'Belum ada data scan',
@@ -572,17 +529,12 @@ class grafikLaporanController extends Controller
             $startDate = Carbon::create($year, 1, 1)->startOfYear();
             $endDate = Carbon::create($year, 12, 31)->endOfYear();
 
-            $query = dataSampah::where('status_scan', 'success')
-                ->whereBetween('waktu_scan', [$startDate, $endDate]);
-
-            if (!$isPetugas) {
-                $query->where('id_user', $userId);
-            }
-
-            $data = $query->select(
-                DB::raw('COALESCE(SUM(jumlah_botol), 0) as total_botol'),
-                DB::raw('COALESCE(SUM(berat_botol), 0) as total_berat')
-            )->first();
+            $data = dataSampah::where('status_scan', 'success')
+                ->whereBetween('waktu_scan', [$startDate, $endDate])
+                ->select(
+                    DB::raw('COALESCE(SUM(total_botol), 0) as total_botol'),
+                    DB::raw('COALESCE(SUM(berat_botol), 0) as total_berat')
+                )->first();
 
             $yearlyBotol[] = (int) ($data->total_botol ?? 0);
             $yearlyBerat[] = (float) ($data->total_berat ?? 0);

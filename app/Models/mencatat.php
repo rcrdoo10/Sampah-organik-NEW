@@ -13,7 +13,6 @@ class mencatat extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'id_mencatat',
         'tanggal',
         'waktu',
         'jumlah_botol',

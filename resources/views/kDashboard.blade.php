@@ -61,7 +61,7 @@
         <h3><i class="fas fa-chart-line" style="color:#2e7d64;"></i> Grafik Total Penukaran</h3>
         <canvas id="wasteChart" width="800" height="300" style="width:100%; max-height:320px;"></canvas>
         <div class="legend-note">
-            <span><i class="fas fa-circle" style="color:#2e7d64;"></i> Total Penukaran (Unit)</span>
+            <span><i class="fas fa-circle" style="color:#2e7d64;"></i> Transaksi</span>
         </div>
         <div style="font-size:12px; text-align:center; margin-top:12px; color:#5f7c8b;" id="periodText">
             Periode: 7 Hari Terakhir
@@ -146,7 +146,6 @@
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
-    // Data dari controller
     window.chartLabels = @json($chartLabels ?? []);
     window.chartData = @json($chartData ?? []);
     window.recentTransactions = @json($recentTransactions ?? []);

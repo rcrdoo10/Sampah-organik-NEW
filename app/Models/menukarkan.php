@@ -8,12 +8,11 @@ class menukarkan extends Model
 {
     protected $table = 'menukarkan';
     protected $primaryKey = 'id_menukarkan';
-    public $incrementing = false;
-    protected $keyType = 'string';
+    public $incrementing = true;
+    protected $keyType = 'int';
     public $timestamps = false;
 
     protected $fillable = [
-        'id_menukarkan',
         'jumlah_reward',
         'id_transaksi',
         'id_reward',
