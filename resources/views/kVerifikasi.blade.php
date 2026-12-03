@@ -47,7 +47,7 @@
     </div>
 
     <div class="motivation-footer">
-        <div><i class="fas fa-shield-alt"></i> Verifikasi dengan teliti sebelum menyetujui transaksi warga.</div>
+        <div><i class="fas fa-shield-alt"></i> Verifikasi transaksi warga.</div>
         <div><i class="fas fa-hand-holding-heart"></i> #dompetSadhar</div>
     </div>
 </main>

@@ -109,6 +109,7 @@ class transaksiController extends Controller
                 'akun.nama'
             )
             ->orderBy('transaksi.tanggal_transaksi', 'desc')
+            ->orderBy('transaksi.jam_transaksi', 'desc')
             ->get();
 
         return response()->json([
@@ -146,6 +147,7 @@ class transaksiController extends Controller
                 'akun.nama'
             )
             ->orderBy('transaksi.tanggal_transaksi', 'desc')
+            ->orderBy('transaksi.jam_transaksi', 'desc')
             ->get();
 
         return $this->formatRows($transaksis);

@@ -7,11 +7,11 @@
     <title>Dompet Sadhar - {{ $title }}</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-     <link rel="stylesheet" href="{{ asset('css/wLayout.css') }}">
-     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('css/wLayout.css') }}">
+    @stack('styles')
 </head>
 <body>
-   <button class="nav-toggle" id="navToggle">
+<button class="nav-toggle" id="navToggle">
     <span></span>
     <span></span>
     <span></span>
@@ -19,17 +19,15 @@
 
 <nav class="navigation" id="navigation">
     <ul>
-        <li class="{{ $title === 'Dashboard' ? 'active' : '' }}"  >
-            <a href ="/wDashboard">
-            <i class="fas fa-tachometer-alt" ></i>Dashboard</a>
+        <li class="{{ $title === 'Dashboard' ? 'active' : '' }}">
+            <a href="/wDashboard">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
         </li>
-        <li class="{{ $title === 'Tukar Botol' ? 'active' : '' }}">
-            <a href ="/wTukarBotol">
-                <i class="fas fa-check-circle" ></i>Tukar Botol</a>        
-        </li>
-        <li class="{{ $title === 'Reward' ? 'active' : '' }}" >
-            <a href ="/wReward">
-                <i class="fas fa-gift"></i>Reward</a>
+        <li class="{{ $title === 'Reward' ? 'active' : '' }}">
+            <a href="/wReward">
+                <i class="fas fa-gift"></i> Reward
+            </a>
         </li>
     </ul>
 </nav>

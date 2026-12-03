@@ -5,6 +5,10 @@
     font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 }
 
+body {
+    background: #f0f4f8;
+    min-height: 100vh;
+}
 
 /* MAIN CONTENT */
 .dashboard-container {
@@ -106,14 +110,6 @@
     gap: 6px;
 }
 
-.trend-up {
-    color: #2e7d64;
-    background: #e0f2e9;
-    padding: 2px 8px;
-    border-radius: 40px;
-    font-size: 0.75rem;
-}
-
 /* GRAFIK */
 .chart-fullwidth {
     background: #ffffff;
@@ -150,7 +146,7 @@
     flex-wrap: wrap;
 }
 
-/* Tabel riwayat - TANPA AKSI & DI TENGAH */
+/* Tabel riwayat */
 .recent-section {
     background: #ffffff;
     border-radius: 32px;
@@ -226,8 +222,6 @@ td {
     vertical-align: middle;
     color: #1e2f3a;
 }
-
-/* HAPUS KOLOM AKSI - Tidak perlu CSS tambahan, cukup di JS */
 
 .status-badge {
     background: #dff0e6;
@@ -347,58 +341,220 @@ td {
     font-weight: 500;
 }
 
-.notification-success {
-    background: #2b7a5c;
-    color: white;
-}
-
-.notification-info {
-    background: #3c9e7a;
-    color: white;
-}
-
-.notification-error {
-    background: #b6695a;
-    color: white;
-}
+.notification-success { background: #2b7a5c; color: white; }
+.notification-info { background: #3c9e7a; color: white; }
+.notification-error { background: #b6695a; color: white; }
 
 @keyframes slideInRight {
-    from {
-        transform: translateX(100%);
-        opacity: 0;
-    }
-    to {
-        transform: translateX(0);
-        opacity: 1;
-    }
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
 }
 
 @keyframes slideOutRight {
-    from {
-        transform: translateX(0);
-        opacity: 1;
-    }
-    to {
-        transform: translateX(100%);
-        opacity: 0;
-    }
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(100%); opacity: 0; }
 }
 
+/* =========================================================
+   ✅ SCROLLBAR CUSTOM (DITAMBAHKAN AGAR SAMA SEPERTI REWARD)
+   ========================================================= */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f0f4f8;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #2e7d64; /* Warna Hijau */
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #1b5e4a; /* Hijau lebih gelap saat di-hover */
+}
+
+/* =========================================================
+   ✅ OPTIMASI TAMPILAN HP (MOBILE)
+   ========================================================= */
 @media (max-width: 780px) {
+    /* 1. Container utama: padding atas agak lega, kiri-kanan dirapatkan */
     .dashboard-container {
-        padding: 18px 16px 32px;
+        padding: 60px 16px 32px;
     }
-    .stat-value {
-        font-size: 2.2rem;
+
+    /* 2. Header: Judul dan Logout tetap sejajar (kiri-kanan) */
+    .header-flex {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 20px;
+        margin-top: 0;
     }
+
+    .greeting {
+        max-width: 65%;
+    }
+
     .greeting h1 {
-        font-size: 1.4rem;
+        font-size: 1.25rem;
+        line-height: 1.3;
     }
-    .full-history-content {
-        margin: 20px;
-    }
-    th, td {
-        padding: 10px 8px;
+    
+    .greeting p {
         font-size: 0.75rem;
+        margin-top: 4px;
+        line-height: 1.4;
+    }
+
+    .logout-btn {
+        padding: 8px 14px;
+        font-size: 0.75rem;
+        margin-top: 2px;
+    }
+
+    /* 3. Statistik: Dibuat 2 Kolom (Grid) di HP agar tidak terlalu panjang */
+    .stats-grid {
+        grid-template-columns: 1fr 1fr; 
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .stat-card {
+        padding: 14px 16px;
+        border-radius: 16px;
+    }
+
+    /* Kartu ke-3 (Total Berat) dibuat melebar 1 baris penuh */
+    .stat-card:nth-child(3) {
+        grid-column: span 2;
+    }
+
+    .stat-header span:first-child {
+        font-size: 0.75rem;
+    }
+
+    .stat-value {
+        font-size: 1.8rem;
+        margin: 6px 0;
+    }
+
+    .stat-sub {
+        font-size: 0.7rem;
+    }
+
+    /* 4. Grafik */
+    .chart-fullwidth {
+        padding: 16px;
+        border-radius: 20px;
+        margin-bottom: 24px;
+    }
+
+    .chart-fullwidth h3 {
+        font-size: 1rem;
+        margin-bottom: 12px;
+    }
+
+    .chart-fullwidth canvas {
+        max-height: 220px; /* Perkecil tinggi grafik di HP */
+    }
+
+    .legend-note {
+        gap: 12px;
+        font-size: 0.7rem;
+        margin-top: 12px;
+    }
+
+    /* 5. Riwayat & Tabel */
+    .recent-section {
+        padding: 16px;
+        border-radius: 20px;
+        margin-bottom: 24px;
+    }
+
+    .recent-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .recent-header h3 {
+        font-size: 1rem;
+    }
+
+    .lihat-semua-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 10px;
+        font-size: 0.8rem;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 12px;
+    }
+
+    table {
+        min-width: 500px; /* Lebar minimal tabel agar rapi dan bisa di-scroll */
+    }
+
+    th {
+        font-size: 0.75rem;
+        padding: 10px 8px;
+        white-space: nowrap;
+    }
+
+    td {
+        font-size: 0.8rem;
+        padding: 10px 8px;
+    }
+
+    .status-badge {
+        padding: 4px 10px;
+        font-size: 0.65rem;
+    }
+
+    /* 6. Modal Riwayat */
+    .full-history-content {
+        width: 95%;
+        margin: 15px auto;
+        border-radius: 20px;
+    }
+
+    .full-history-header {
+        padding: 16px 20px;
+    }
+
+    .full-history-header h3 {
+        font-size: 1rem;
+    }
+
+    .full-history-close {
+        font-size: 24px;
+    }
+
+    .full-history-body {
+        padding: 16px 20px;
+        max-height: 70vh;
+    }
+
+    /* 7. Footer Motivasi */
+    .motivation-footer {
+        flex-direction: column;
+        text-align: center;
+        padding: 16px;
+        font-size: 0.75rem;
+        border-radius: 16px;
+        margin-top: 10px;
+        gap: 10px;
+    }
+
+    .motivation-footer i {
+        font-size: 1.2rem;
     }
 }

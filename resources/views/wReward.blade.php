@@ -68,10 +68,6 @@
             <button class="status-filter-btn" data-filter="approved">✅ Disetujui</button>
         </div>
         
-        <div id="historyLoadingIndicator" style="display: none; text-align: center; padding: 20px;">
-            <i class="fas fa-spinner fa-spin"></i> Memuat data...
-        </div>
-        
         <div class="table-responsive">
             <table id="exchangeHistoryTable">
                 <thead>
@@ -115,15 +111,28 @@
     </div>
 </div>
 
-<!-- Modal Riwayat Lengkap -->
-<div id="fullHistoryModal" class="modal">
-    <div class="modal-content" style="max-width: 800px;">
-        <div class="modal-header">
-            <h3><i class="fas fa-history"></i> Semua Riwayat Penukaran</h3>
-            <span class="modal-close" id="closeFullHistoryModal">&times;</span>
+<!-- ✅ MODAL RIWAYAT LENGKAP (SAMA SEPERTI RIWAYAT BOTOL) -->
+<div id="fullHistoryModal" class="full-history-modal">
+    <div class="full-history-content">
+        <div class="full-history-header">
+            <h3><i class="fas fa-history" style="color:#2e7d64;"></i> Semua Riwayat Penukaran Reward</h3>
+            <span class="full-history-close">&times;</span>
         </div>
-        <div class="modal-body" style="max-height: 500px; overflow-y: auto;">
-            <div id="fullHistoryContent"></div>
+        <div class="full-history-body">
+            <div class="table-responsive">
+                <table id="fullHistoryTable">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Reward</th>
+                            <th>Jumlah</th>
+                            <th>Poin</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fullHistoryBody"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

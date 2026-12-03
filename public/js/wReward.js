@@ -7,7 +7,7 @@ let rewardsData = [];
 let formattedRewards = [];
 
 let userExchangeHistory = [];
-let fullHistoryData = []; 
+let fullHistoryData = [];
 
 function showNotification(message, type = "success") {
     const notification = document.createElement("div");
@@ -72,6 +72,7 @@ function formatRewards() {
         stock: Number(item.stok || item.stock),
         category: item.jenis_reward || item.kategori || item.category,
         desc: item.deskripsi || item.desc,
+        gambar: item.gambar_reward,
     }));
 }
 
@@ -82,6 +83,7 @@ function updatePoinDisplay() {
     }
 }
 
+// ========== RIWAYAT PENUKARAN TERBARU (TABEL BIASA) ==========
 async function fetchExchangeHistory() {
     try {
         const response = await fetch("/api/user/exchange-history");
@@ -109,24 +111,44 @@ async function fetchExchangeHistory() {
     }
 }
 
+// ========== SEMUA RIWAYAT (MODAL) ==========
 async function fetchAllHistoryReward() {
-    const loadingIndicator = document.getElementById("historyLoadingIndicator");
-    if (loadingIndicator) loadingIndicator.style.display = "block";
-
     try {
         const response = await fetch("/api/history/reward/all");
         const data = await response.json();
 
-        if (data.success && data.data.length > 0) {
-            fullHistoryData = data.data.map((item) => ({
-                id: item.id,
-                tanggal: item.tanggal,
-                jam: item.jam,
-                reward: item.reward,
-                jumlah: item.jumlah,
-                totalPoin: item.total_poin,
-                status: item.status,
-            }));
+        if (data.success && data.data && data.data.length > 0) {
+            // Mapping data ke format tabel
+            fullHistoryData = data.data.map((item) => {
+                let tanggalSaja = item.tanggal;
+                let jamSaja = "00:00";
+
+                if (item.tanggal && item.tanggal.includes(",")) {
+                    const parts = item.tanggal.split(", ");
+                    tanggalSaja = parts[0];
+                    jamSaja = parts[1];
+                } else if (item.jam) {
+                    jamSaja = item.jam;
+                }
+
+                let statusText = "Pending";
+                if (
+                    item.status === 1 ||
+                    item.status === "disetujui" ||
+                    item.status === "approved"
+                ) {
+                    statusText = "Disetujui";
+                }
+
+                return {
+                    tanggal: tanggalSaja,
+                    jam: jamSaja,
+                    reward: item.reward || "Penukaran Poin",
+                    jumlah: item.jumlah || 1,
+                    totalPoin: item.total_poin || 0,
+                    status: statusText,
+                };
+            });
         } else {
             fullHistoryData = [];
         }
@@ -136,97 +158,80 @@ async function fetchAllHistoryReward() {
         console.error("Error fetching all history:", error);
         fullHistoryData = [];
         return [];
-    } finally {
-        if (loadingIndicator) loadingIndicator.style.display = "none";
     }
 }
 
+// ========== RENDER SEMUA RIWAYAT (MODAL) ==========
 function renderFullHistoryModal() {
-    const modalContent = document.getElementById("fullHistoryContent");
-    if (!modalContent) return;
+    const tbody = document.getElementById("fullHistoryBody");
+    if (!tbody) return;
 
-    if (fullHistoryData.length === 0) {
-        modalContent.innerHTML = `
-            <div style="text-align: center; padding: 40px;">
-                <i class="fas fa-inbox" style="font-size: 48px; color: #ccc;"></i>
-                <p style="margin-top: 16px;">Belum ada riwayat penukaran</p>
-            </div>
-        `;
+    tbody.innerHTML = "";
+
+    if (!fullHistoryData || fullHistoryData.length === 0) {
+        tbody.innerHTML =
+            '<tr><td colspan="5" style="text-align:center;">Belum ada riwayat penukaran</td></tr>';
         return;
     }
 
-    let html = `
-        <div class="table-responsive">
-            <table style="width: 100%; border-collapse: collapse;">
-                <thead>
-                    <tr style="background: #f8fafc; border-bottom: 2px solid #e9edf2;">
-                        <th style="padding: 12px; text-align: left;">Tanggal</th>
-                        <th style="padding: 12px; text-align: left;">Reward</th>
-                        <th style="padding: 12px; text-align: center;">Jumlah</th>
-                        <th style="padding: 12px; text-align: center;">Total Poin</th>
-                        <th style="padding: 12px; text-align: center;">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-    `;
+    // ✅ SORTING: Memastikan urutan di modal selalu dari yang terbaru
+    fullHistoryData.sort((a, b) => {
+        // Menggabungkan tanggal dan jam untuk dibandingkan
+        const dateA = new Date(`${a.tanggal} ${a.jam}`);
+        const dateB = new Date(`${b.tanggal} ${b.jam}`);
 
-    fullHistoryData.forEach((item) => {
-        let statusBadge = "";
-        if (item.status === "pending") {
-            statusBadge =
-                '<span class="status-badge-pending"><i class="fas fa-clock"></i> Menunggu Verifikasi</span>';
-        } else if (item.status === "disetujui") {
-            statusBadge =
-                '<span class="status-badge-approved"><i class="fas fa-check-circle"></i> Disetujui</span>';
-        } else {
-            statusBadge =
-                '<span class="status-badge-pending">' + item.status + "</span>";
+        // Jika parsing Date gagal (misal format tanggal aneh), fallback ke perbandingan string
+        if (isNaN(dateA.getTime()) || isNaN(dateB.getTime())) {
+            return (
+                b.tanggal.localeCompare(a.tanggal) || b.jam.localeCompare(a.jam)
+            );
         }
 
-        html += `
-            <tr style="border-bottom: 1px solid #e9edf2;">
-                <td style="padding: 12px;">
-                    <div>${item.tanggal}</div>
-                    <small style="color:#999;">${item.jam || "00:00"}</small>
-                </td>
-                <td style="padding: 12px;"><strong style="color:#2e7d64;">${item.reward}</strong></td>
-                <td style="padding: 12px; text-align: center;">${item.jumlah} x</td>
-                <td style="padding: 12px; text-align: center;"><span style="color:#e9c46a; font-weight:600;">${item.totalPoin.toLocaleString()} poin</span></td>
-                <td style="padding: 12px; text-align: center;">${statusBadge}</td>
-            </tr>
-        `;
+        return dateB - dateA; // Urutkan Descending (Terbaru di atas)
     });
 
-    html += `
-                </tbody>
-            </table>
-        </div>
-    `;
+    fullHistoryData.forEach((item) => {
+        const row = tbody.insertRow();
 
-    modalContent.innerHTML = html;
+        row.insertCell(0).innerHTML = `
+            <div>${item.tanggal}</div>
+            <small style="color:#999;">${item.jam}</small>
+        `;
+        row.insertCell(1).innerHTML =
+            `<strong style="color:#2e7d64;">${item.reward}</strong>`;
+        row.insertCell(2).innerHTML = `${item.jumlah} x`;
+        row.insertCell(3).innerHTML =
+            `<span style="color:#e9c46a; font-weight:600;">${item.totalPoin.toLocaleString("id-ID")} poin</span>`;
+
+        if (item.status === "Pending") {
+            row.insertCell(4).innerHTML =
+                `<span class="status-badge-pending"><i class="fas fa-clock"></i> Pending</span>`;
+        } else if (item.status === "Disetujui") {
+            row.insertCell(4).innerHTML =
+                `<span class="status-badge-approved"><i class="fas fa-check-circle"></i> Disetujui</span>`;
+        } else {
+            row.insertCell(4).innerHTML = `<span>${item.status}</span>`;
+        }
+    });
 }
 
+// ========== OPEN / CLOSE MODAL ==========
 async function openFullHistoryModal() {
     const modal = document.getElementById("fullHistoryModal");
     if (!modal) return;
 
-    // Tampilkan loading di modal
-    const modalContent = document.getElementById("fullHistoryContent");
-    if (modalContent) {
-        modalContent.innerHTML =
-            '<div style="text-align: center; padding: 40px;"><i class="fas fa-spinner fa-spin"></i> Memuat semua riwayat...</div>';
-    }
-
     modal.style.display = "block";
     document.body.style.overflow = "hidden";
 
-    // Ambil data lengkap dari server
-    await fetchAllHistoryReward();
+    const tbody = document.getElementById("fullHistoryBody");
+    if (tbody) {
+        tbody.innerHTML =
+            '<tr><td colspan="5" style="text-align:center;"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>';
+    }
 
-    // Render data ke modal
+    await fetchAllHistoryReward();
     renderFullHistoryModal();
 }
-
 
 function closeFullHistoryModal() {
     const modal = document.getElementById("fullHistoryModal");
@@ -236,15 +241,22 @@ function closeFullHistoryModal() {
     }
 }
 
+// ========== RENDER RIWAYAT TERBARU (DASHBOARD) ==========
 function renderUserExchangeHistory() {
     const tbody = document.getElementById("exchangeHistoryBody");
     if (!tbody) return;
 
     let filteredData = userExchangeHistory;
+
     if (currentHistoryFilter !== "all") {
-        filteredData = userExchangeHistory.filter(
-            (item) => item.status === currentHistoryFilter,
-        );
+        filteredData = userExchangeHistory.filter((item) => {
+            if (currentHistoryFilter === "approved") {
+                return (
+                    item.status === "approved" || item.status === "disetujui"
+                );
+            }
+            return item.status === currentHistoryFilter;
+        });
     }
 
     tbody.innerHTML = "";
@@ -267,17 +279,20 @@ function renderUserExchangeHistory() {
         row.insertCell(3).innerHTML =
             `<span style="color:#e9c46a; font-weight:600;">${item.totalPoin.toLocaleString()} poin</span>`;
 
-        // Status badge dengan enum yang benar
         if (item.status === "pending") {
-            row.insertCell(4).innerHTML = `<span class="status-badge-pending"><i class="fas fa-clock"></i> Menunggu Verifikasi</span>`;
-        } else if (item.status === "approved" || item.status === "disetujui") {  // ← Tambahkan "approved"
-            row.insertCell(4).innerHTML = `<span class="status-badge-approved"><i class="fas fa-check-circle"></i> Disetujui</span>`;
+            row.insertCell(4).innerHTML =
+                `<span class="status-badge-pending"><i class="fas fa-clock"></i> Menunggu Verifikasi</span>`;
+        } else if (item.status === "approved" || item.status === "disetujui") {
+            row.insertCell(4).innerHTML =
+                `<span class="status-badge-approved"><i class="fas fa-check-circle"></i> Disetujui</span>`;
         } else {
-            row.insertCell(4).innerHTML = `<span class="status-badge-pending">${item.status}</span>`;
+            row.insertCell(4).innerHTML =
+                `<span class="status-badge-pending">${item.status}</span>`;
         }
     });
 }
 
+// ========== RENDER REWARD ==========
 function renderRewards() {
     const container = document.getElementById("rewardItemsContainer");
     if (!container) return;
@@ -293,26 +308,27 @@ function renderRewards() {
     container.innerHTML = "";
 
     if (filteredRewards.length === 0) {
-        container.innerHTML = '<div style="text-align:center; padding:40px;">Belum ada reward tersedia untuk kategori ini</div>';
+        container.innerHTML =
+            '<div style="text-align:center; padding:40px;">Belum ada reward tersedia untuk kategori ini</div>';
         return;
     }
 
     filteredRewards.forEach((reward) => {
         const stock = Number(reward.stock) || 0;
         const points = Number(reward.points) || 0;
-        const name = reward.name || 'Reward';
-        const category = reward.category || 'barang';
-        const desc = reward.desc || '';
-        
+        const name = reward.name || "Reward";
+        const category = reward.category || "barang";
+        const desc = reward.desc || "";
+
         const isLowStock = stock > 0 && stock <= 5;
         const isOutOfStock = stock <= 0;
         const stockDisplay = isOutOfStock ? "Habis" : `${stock} tersisa`;
-        
-        let stockClass = '';
+
+        let stockClass = "";
         if (isOutOfStock) {
-            stockClass = 'out-of-stock';
+            stockClass = "out-of-stock";
         } else if (isLowStock) {
-            stockClass = 'low-stock';
+            stockClass = "low-stock";
         }
 
         let categoryClass = "";
@@ -333,6 +349,11 @@ function renderRewards() {
             categoryDisplay = "Barang";
         }
 
+        const hasImage = reward.gambar && reward.gambar !== "default.jpg";
+        const iconHtml = hasImage
+            ? `<img src="/storage/rewards/${reward.gambar}" alt="${name}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 20px;">`
+            : `<i class="fas ${iconName}"></i>`;
+
         const rewardDiv = document.createElement("div");
         rewardDiv.className = "reward-item";
         rewardDiv.setAttribute("data-id", reward.id);
@@ -340,7 +361,7 @@ function renderRewards() {
         rewardDiv.innerHTML = `
             <div class="reward-info">
                 <div class="reward-icon ${categoryClass}">
-                    <i class="fas ${iconName}"></i>
+                    ${iconHtml}
                 </div>
                 <div class="reward-details">
                     <h4>${name}</h4>
@@ -371,13 +392,16 @@ function renderRewards() {
         container.appendChild(rewardDiv);
     });
 
-
     filteredRewards.forEach((reward) => {
         const stock = Number(reward.stock) || 0;
         const points = Number(reward.points) || 0;
-        
-        const minusBtn = document.querySelector(`.qty-minus[data-id="${reward.id}"]`);
-        const plusBtn = document.querySelector(`.qty-plus[data-id="${reward.id}"]`);
+
+        const minusBtn = document.querySelector(
+            `.qty-minus[data-id="${reward.id}"]`,
+        );
+        const plusBtn = document.querySelector(
+            `.qty-plus[data-id="${reward.id}"]`,
+        );
         const qtySpan = document.getElementById(`qty-${reward.id}`);
         const totalSpan = document.getElementById(`total-${reward.id}`);
 
@@ -387,7 +411,9 @@ function renderRewards() {
                 if (currentQty > 1) {
                     currentQty--;
                     qtySpan.innerText = currentQty;
-                    totalSpan.innerText = (points * currentQty).toLocaleString();
+                    totalSpan.innerText = (
+                        points * currentQty
+                    ).toLocaleString();
                 }
             });
         }
@@ -398,12 +424,17 @@ function renderRewards() {
                 if (currentQty < stock) {
                     currentQty++;
                     qtySpan.innerText = currentQty;
-                    totalSpan.innerText = (points * currentQty).toLocaleString();
+                    totalSpan.innerText = (
+                        points * currentQty
+                    ).toLocaleString();
                 } else {
                     if (stock <= 0) {
                         showNotification(`⚠️ Stok reward habis!`, "error");
                     } else {
-                        showNotification(`⚠️ Stok maksimal ${stock} item!`, "error");
+                        showNotification(
+                            `⚠️ Stok maksimal ${stock} item!`,
+                            "error",
+                        );
                     }
                 }
             });
@@ -429,14 +460,17 @@ function handleExchangeClick(e) {
 
     const qtySpan = document.getElementById(`qty-${reward.id}`);
     const quantity = parseInt(qtySpan.innerText);
-    
+
     if (reward.stock <= 0) {
         showNotification(`❌ Stok reward habis!`, "error");
         return;
     }
-    
+
     if (reward.stock < quantity) {
-        showNotification(`❌ Stok tidak mencukupi! Tersedia ${reward.stock} item.`, "error");
+        showNotification(
+            `❌ Stok tidak mencukupi! Tersedia ${reward.stock} item.`,
+            "error",
+        );
         return;
     }
 
@@ -445,7 +479,7 @@ function handleExchangeClick(e) {
     if (totalPoin >= totalPointsNeeded) {
         selectedReward = reward;
         selectedQuantity = quantity;
-        
+
         const confirmMessage = document.getElementById("confirmMessage");
         if (confirmMessage) {
             confirmMessage.innerHTML = `
@@ -454,14 +488,17 @@ function handleExchangeClick(e) {
                 Stok setelah ditukar: <strong>${reward.stock - quantity}</strong>
             `;
         }
-        
+
         const modal = document.getElementById("confirmModal");
         if (modal) {
             modal.style.display = "block";
             document.body.style.overflow = "hidden";
         }
     } else {
-        showNotification(`❌ Poin tidak mencukupi! Butuh ${totalPointsNeeded.toLocaleString()} poin, Anda memiliki ${totalPoin.toLocaleString()} poin.`, "error");
+        showNotification(
+            `❌ Poin tidak mencukupi! Butuh ${totalPointsNeeded.toLocaleString()} poin, Anda memiliki ${totalPoin.toLocaleString()} poin.`,
+            "error",
+        );
     }
 }
 
@@ -593,11 +630,10 @@ function initEventListeners() {
         lihatSemuaBtn.addEventListener("click", openFullHistoryModal);
     }
 
-    const closeFullHistoryBtn = document.getElementById(
-        "closeFullHistoryModal",
-    );
-    if (closeFullHistoryBtn) {
-        closeFullHistoryBtn.addEventListener("click", closeFullHistoryModal);
+    // Close full history modal
+    const fullHistoryClose = document.querySelector(".full-history-close");
+    if (fullHistoryClose) {
+        fullHistoryClose.addEventListener("click", closeFullHistoryModal);
     }
 
     const modalClose = document.querySelector("#confirmModal .modal-close");

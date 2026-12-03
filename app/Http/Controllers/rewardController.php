@@ -92,6 +92,7 @@ class rewardController extends Controller
                     'menukarkan.jumlah_reward'
                 )
                 ->orderBy('transaksi.tanggal_transaksi', 'desc')
+                ->orderBy('transaksi.jam_transaksi', 'desc')
                 ->limit(5)
                 ->get();
 
@@ -162,6 +163,7 @@ class rewardController extends Controller
                     'menukarkan.jumlah_reward'
                 )
                 ->orderBy('transaksi.tanggal_transaksi', 'desc')
+                ->orderBy('transaksi.jam_transaksi', 'desc')
                 ->get();
 
             $history = [];

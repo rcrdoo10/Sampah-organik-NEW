@@ -55,22 +55,6 @@ class dashboardController extends Controller
         ]);
     }
 
-    public function wTukarBotol()
-    {
-        if (!session('user_id')) {
-            return redirect('/login');
-        }
-        if (session('user_role') != 'warga') {
-            return redirect('/' . session('user_role') . 'Dashboard');
-        }
-
-        return view('wTukarBotol', [
-            'title' => 'Tukar Botol',
-            'user_poin' => session('user_poin', 0),
-            'user_nama' => session('user_nama', 'User'),
-        ]);
-    }
-
     public function wReward()
     {
         if (!session('user_id')) {
@@ -129,7 +113,7 @@ class dashboardController extends Controller
             ->select(
                 'transaksi.id_transaksi',
                 'transaksi.tanggal_transaksi',
-                'transaksi.jam_transaksi',                  
+                'transaksi.jam_transaksi',
                 'transaksi.poin_transaksi',
                 'transaksi.status_transaksi',
                 'akun.nama as user_nama',
@@ -138,13 +122,14 @@ class dashboardController extends Controller
             ->groupBy(
                 'transaksi.id_transaksi',
                 'transaksi.tanggal_transaksi',
-                'transaksi.jam_transaksi',                 
+                'transaksi.jam_transaksi',
                 'transaksi.poin_transaksi',
                 'transaksi.status_transaksi',
                 'akun.nama'
             )
             ->orderBy('transaksi.tanggal_transaksi', 'DESC')
-            ->limit(10)
+            ->orderBy('transaksi.jam_transaksi', 'desc')
+            ->limit(5)
             ->get();
 
         $formattedRecent = [];
@@ -152,7 +137,7 @@ class dashboardController extends Controller
             $formattedRecent[] = (object)[
                 'id_transaksi' => $item->id_transaksi,
                 'tanggal_transaksi' => $item->tanggal_transaksi,
-                'jam_transaksi' => $item->jam_transaksi,    
+                'jam_transaksi' => $item->jam_transaksi,
                 'poin_transaksi' => $item->poin_transaksi,
                 'status_transaksi' => $item->status_transaksi,
                 'user' => (object)['nama' => $item->user_nama],
@@ -169,7 +154,7 @@ class dashboardController extends Controller
             ->select(
                 'transaksi.id_transaksi',
                 'transaksi.tanggal_transaksi',
-                'transaksi.jam_transaksi',                  
+                'transaksi.jam_transaksi',
                 'transaksi.poin_transaksi',
                 'transaksi.status_transaksi',
                 'akun.nama as user_nama',
@@ -178,12 +163,13 @@ class dashboardController extends Controller
             ->groupBy(
                 'transaksi.id_transaksi',
                 'transaksi.tanggal_transaksi',
-                'transaksi.jam_transaksi',                  
+                'transaksi.jam_transaksi',
                 'transaksi.poin_transaksi',
                 'transaksi.status_transaksi',
                 'akun.nama'
             )
             ->orderBy('transaksi.tanggal_transaksi', 'DESC')
+            ->orderBy('transaksi.jam_transaksi', 'desc')
             ->get();
 
         $formattedAll = [];
@@ -191,7 +177,7 @@ class dashboardController extends Controller
             $formattedAll[] = (object)[
                 'id_transaksi' => $item->id_transaksi,
                 'tanggal_transaksi' => $item->tanggal_transaksi,
-                'jam_transaksi' => $item->jam_transaksi,     
+                'jam_transaksi' => $item->jam_transaksi,
                 'poin_transaksi' => $item->poin_transaksi,
                 'status_transaksi' => $item->status_transaksi,
                 'user' => (object)['nama' => $item->user_nama],
@@ -214,8 +200,6 @@ class dashboardController extends Controller
         ]);
     }
 
-    // ========== HALAMAN VERIFIKASI (KOPMA) ==========
-
     public function verifikasi()
     {
         if (!session('user_id')) {
@@ -230,8 +214,6 @@ class dashboardController extends Controller
             'user_nama' => session('user_nama', 'Admin'),
         ]);
     }
-
-    // ========== API VERIFIKASI TRANSAKSI ==========
 
     public function apiPendingTransactions()
     {
@@ -381,8 +363,6 @@ class dashboardController extends Controller
         ]);
     }
 
-    // ========== CHART DATA ==========
-
     private function getChartDataByPeriod($period)
     {
         switch ($period) {
@@ -441,7 +421,7 @@ class dashboardController extends Controller
         return ['labels' => $labels, 'data' => $data];
     }
 
-    // ========== HALAMAN LAPORAN (PETUGAS / PSL / REKTORAT) ==========
+    // ========== HALAMAN LAPORAN ==========
 
     public function laporan()
     {

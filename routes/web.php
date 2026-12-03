@@ -23,26 +23,28 @@ Route::get('/', function () {
     return redirect('/login');
 });
 
+// ========== WARGA ==========
 Route::get('/wDashboard', [dashboardController::class, 'warga'])->name('wDashboard');
-Route::get('/wTukarBotol', [dashboardController::class, 'wTukarBotol'])->name('wTukarBotol');
 Route::get('/wReward', [dashboardController::class, 'wReward'])->name('wReward');
+
+// ========== KOPMA ==========
 Route::get('/kDashboard', [dashboardController::class, 'kopma'])->name('kDashboard');
 Route::get('/kVerifikasi', [dashboardController::class, 'verifikasi'])->name('kVerifikasi');
 Route::get('/kReward', [rewardController::class, 'index'])->name('kReward');
+
+// ========== PETUGAS / PSL / REKTORAT ==========
 Route::get('/laporan', [dashboardController::class, 'laporan'])->name('laporan');
 
 Route::prefix('api')->group(function () {
+    // ========== WARGA API ==========
     Route::get('/poin', [poinController::class, 'getPoin']);
     Route::get('/stats', [poinController::class, 'getAllStats']);
     Route::get('/history', [poinController::class, 'getHistory']);
-    Route::post('/transaksi', [poinController::class, 'saveTransaksi']);
     Route::get('/history/all', [poinController::class, 'getAllHistory']);
     Route::get('/history/reward/all', [poinController::class, 'getAllHistoryReward']);
-    Route::get('/chart', [grafikLaporanController::class, 'getChartData']);
-    Route::get('/laporan/chart', [grafikLaporanController::class, 'getChartData']);
-    Route::get('/laporan/stats', [grafikLaporanController::class, 'getStats']);
-    Route::get('/laporan/export-docx', [grafikLaporanController::class, 'exportDocx'])->name('laporan.export.docx');
     Route::get('/warga/chart-stats', [poinController::class, 'getChartStats']);
+
+    // ========== REWARD API ==========
     Route::get('/reward/all', [rewardController::class, 'getAllRewards']);
     Route::get('/reward/stok', [rewardController::class, 'getTotalStok']);
     Route::post('/exchange-reward', [rewardController::class, 'exchangeReward']);
@@ -51,7 +53,7 @@ Route::prefix('api')->group(function () {
     // ========== CRUD REWARD (upload gambar) ==========
     Route::post('/rewards', [rewardController::class, 'store']);
     Route::put('/rewards/{id}', [rewardController::class, 'update']);
-    Route::post('/rewards/{id}', [rewardController::class, 'update']);   // ✅ untuk FormData (update dengan file)
+    Route::post('/rewards/{id}', [rewardController::class, 'update']);
     Route::delete('/rewards/{id}', [rewardController::class, 'destroy']);
 
     // ========== TRANSAKSI ==========
@@ -60,4 +62,10 @@ Route::prefix('api')->group(function () {
     Route::get('/transaksi/all', [transaksiController::class, 'getAll']);
     Route::post('/transaksi/approve/{id}', [transaksiController::class, 'approve']);
     Route::put('/transaksi/{id}/approve', [transaksiController::class, 'approve']);
+
+    // ========== LAPORAN ==========
+    Route::get('/chart', [grafikLaporanController::class, 'getChartData']);
+    Route::get('/laporan/chart', [grafikLaporanController::class, 'getChartData']);
+    Route::get('/laporan/stats', [grafikLaporanController::class, 'getStats']);
+    Route::get('/laporan/export-docx', [grafikLaporanController::class, 'exportDocx'])->name('laporan.export.docx');
 });

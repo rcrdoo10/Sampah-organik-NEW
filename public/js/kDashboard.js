@@ -1,4 +1,4 @@
-console.log("kDashboard.js loaded");
+console.log("kDashboard.js loaded (AJAX Parsing Version)");
 
 let chartLabels = window.chartLabels || [];
 let chartData = window.chartData || [];
@@ -138,6 +138,7 @@ function initMainChart() {
     });
 }
 
+// ✅ RIWAYAT TERBARU (KOPMA)
 function renderHistoryTable() {
     const tbody = document.getElementById("historyBody");
     if (!tbody) return;
@@ -146,36 +147,54 @@ function renderHistoryTable() {
 
     if (!recentTransactions || recentTransactions.length === 0) {
         tbody.innerHTML =
-            '<tr><td colspan="5" style="text-align: center;">Belum ada transaksi<\/td><\/tr>';
+            '<tr><td colspan="5" style="text-align: center;">Belum ada transaksi</td></tr>';
         return;
     }
 
     recentTransactions.forEach((item) => {
         const row = tbody.insertRow();
-        row.insertCell(0).innerText = item.tanggal_transaksi || "-";
 
-        let rewardNames = "";
+        let tanggalSaja = item.tanggal_transaksi || "-";
+        let jamSaja = "00:00";
+
+        if (tanggalSaja && tanggalSaja.includes("-")) {
+            const dateObj = new Date(tanggalSaja);
+            tanggalSaja = dateObj.toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+            });
+        }
+        if (item.jam_transaksi) {
+            jamSaja = item.jam_transaksi.substring(0, 5);
+        }
+
+        row.insertCell(0).innerHTML = `
+            <div style="font-weight: 400;">${tanggalSaja}</div>
+            <small style="color:#999;">${jamSaja}</small>
+        `;
+        row.cells[0].style.textAlign = "center";
+
+        let rewardNames = "-";
         if (item.rewards && item.rewards.length > 0) {
             rewardNames = item.rewards.map((r) => r.nama_reward).join(", ");
-        } else {
-            rewardNames = "-";
         }
         row.insertCell(1).innerHTML =
-            '<strong style="color:#2e7d64;">' +
-            escapeHtml(rewardNames) +
-            "</strong>";
+            `<strong style="color:#2e7d64;">${escapeHtml(rewardNames)}</strong>`;
+        row.cells[1].style.textAlign = "center";
+
         row.insertCell(2).innerHTML =
-            '<span style="color:#e9c46a; font-weight:600;">' +
-            Number(item.poin_transaksi).toLocaleString() +
-            " poin</span>";
+            `<span style="color:#e9c46a; font-weight:600;">${Number(item.poin_transaksi).toLocaleString("id-ID")} poin</span>`;
+        row.cells[2].style.textAlign = "center";
 
         if (item.status_transaksi == 0) {
             row.insertCell(3).innerHTML =
-                '<span class="status-badge-pending">⏳ Pending</span>';
+                `<span class="status-badge-pending"><i class="fas fa-clock"></i> Pending</span>`;
         } else {
             row.insertCell(3).innerHTML =
-                '<span class="status-badge-approved">✓ Disetujui</span>';
+                `<span class="status-badge-approved"><i class="fas fa-check-circle"></i> Disetujui</span>`;
         }
+        row.cells[3].style.textAlign = "center";
 
         const btn = document.createElement("button");
         btn.className = "detail-btn";
@@ -184,11 +203,12 @@ function renderHistoryTable() {
         btn.onclick = function () {
             openDetailModal(item.id_transaksi);
         };
-        const cell = row.insertCell(4);
-        cell.appendChild(btn);
+        row.insertCell(4).appendChild(btn);
+        row.cells[4].style.textAlign = "center";
     });
 }
 
+// ✅ SEMUA RIWAYAT (MODAL KOPMA)
 function renderFullHistoryTable() {
     const tbody = document.getElementById("fullHistoryBody");
     if (!tbody) return;
@@ -197,36 +217,54 @@ function renderFullHistoryTable() {
 
     if (!allTransactions || allTransactions.length === 0) {
         tbody.innerHTML =
-            '<tr><td colspan="5" style="text-align: center;">Belum ada transaksi<\/td><\/tr>';
+            '<tr><td colspan="5" style="text-align: center;">Belum ada transaksi</td></tr>';
         return;
     }
 
     allTransactions.forEach((item) => {
         const row = tbody.insertRow();
-        row.insertCell(0).innerText = item.tanggal_transaksi || "-";
 
-        let rewardNames = "";
+        let tanggalSaja = item.tanggal_transaksi || "-";
+        let jamSaja = "00:00";
+
+        if (tanggalSaja && tanggalSaja.includes("-")) {
+            const dateObj = new Date(tanggalSaja);
+            tanggalSaja = dateObj.toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+            });
+        }
+        if (item.jam_transaksi) {
+            jamSaja = item.jam_transaksi.substring(0, 5);
+        }
+
+        row.insertCell(0).innerHTML = `
+            <div style="font-weight: 400;">${tanggalSaja}</div>
+            <small style="color:#999;">${jamSaja}</small>
+        `;
+        row.cells[0].style.textAlign = "center";
+
+        let rewardNames = "-";
         if (item.rewards && item.rewards.length > 0) {
             rewardNames = item.rewards.map((r) => r.nama_reward).join(", ");
-        } else {
-            rewardNames = "-";
         }
         row.insertCell(1).innerHTML =
-            '<strong style="color:#2e7d64;">' +
-            escapeHtml(rewardNames) +
-            "</strong>";
+            `<strong style="color:#2e7d64;">${escapeHtml(rewardNames)}</strong>`;
+        row.cells[1].style.textAlign = "center";
+
         row.insertCell(2).innerHTML =
-            '<span style="color:#e9c46a; font-weight:600;">' +
-            Number(item.poin_transaksi).toLocaleString() +
-            " poin</span>";
+            `<span style="color:#e9c46a; font-weight:600;">${Number(item.poin_transaksi).toLocaleString("id-ID")} poin</span>`;
+        row.cells[2].style.textAlign = "center";
 
         if (item.status_transaksi == 0) {
             row.insertCell(3).innerHTML =
-                '<span class="status-badge-pending">⏳ Pending</span>';
+                `<span class="status-badge-pending"><i class="fas fa-clock"></i> Pending</span>`;
         } else {
             row.insertCell(3).innerHTML =
-                '<span class="status-badge-approved">✓ Disetujui</span>';
+                `<span class="status-badge-approved"><i class="fas fa-check-circle"></i> Disetujui</span>`;
         }
+        row.cells[3].style.textAlign = "center";
 
         const btn = document.createElement("button");
         btn.className = "detail-btn";
@@ -235,8 +273,8 @@ function renderFullHistoryTable() {
         btn.onclick = function () {
             openDetailModal(item.id_transaksi);
         };
-        const cell = row.insertCell(4);
-        cell.appendChild(btn);
+        row.insertCell(4).appendChild(btn);
+        row.cells[4].style.textAlign = "center";
     });
 }
 
@@ -253,8 +291,23 @@ function openDetailModal(id) {
 
     document.getElementById("detailId").innerText =
         transaction.id_transaksi || "-";
+
+    let tanggalSaja = transaction.tanggal_transaksi || "-";
+    let jamSaja = "00:00";
+    if (tanggalSaja && tanggalSaja.includes("-")) {
+        const dateObj = new Date(tanggalSaja);
+        tanggalSaja = dateObj.toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+        });
+    }
+    if (transaction.jam_transaksi) {
+        jamSaja = transaction.jam_transaksi.substring(0, 5);
+    }
+
     document.getElementById("detailTanggal").innerText =
-        transaction.tanggal_transaksi || "-";
+        `${tanggalSaja} | ${jamSaja}`;
     document.getElementById("detailNama").innerText =
         transaction.user && transaction.user.nama ? transaction.user.nama : "-";
 
@@ -270,15 +323,13 @@ function openDetailModal(id) {
     }
     document.getElementById("detailReward").innerText = rewardNames;
     document.getElementById("detailPoin").innerText =
-        Number(transaction.poin_transaksi).toLocaleString() + " poin";
+        Number(transaction.poin_transaksi).toLocaleString("id-ID") + " poin";
 
     const statusSpan = document.getElementById("detailStatus");
     if (transaction.status_transaksi == 0) {
-        statusSpan.innerHTML =
-            '<span class="status-badge-pending">⏳ Pending</span>';
+        statusSpan.innerHTML = `<span class="status-badge-pending"><i class="fas fa-clock"></i> Pending</span>`;
     } else {
-        statusSpan.innerHTML =
-            '<span class="status-badge-approved">✓ Disetujui</span>';
+        statusSpan.innerHTML = `<span class="status-badge-approved"><i class="fas fa-check-circle"></i> Disetujui</span>`;
     }
 
     document.getElementById("detailTransaksiModal").style.display = "block";
@@ -303,8 +354,86 @@ function closeFullHistoryModal() {
     document.body.style.overflow = "";
 }
 
+// ✅ FUNGSI AJAX: TANPA REFRESH DENGAN PARSING HTML + DEBUG LOG
 function loadChartByPeriod(period) {
-    window.location.href = "/kDashboard?period=" + period;
+    const periodText = document.getElementById("periodText");
+    if (periodText) periodText.innerHTML = "Memuat data...";
+
+    fetch(`/kDashboard?period=${period}`)
+        .then((response) => response.text())
+        .then((html) => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, "text/html");
+
+            const scripts = doc.querySelectorAll("script");
+            let newLabels = null;
+            let newData = null;
+
+            scripts.forEach((script) => {
+                if (script.innerHTML.includes("window.chartLabels")) {
+                    const matchLabels = script.innerHTML.match(
+                        /window\.chartLabels\s*=\s*(.*?);/,
+                    );
+                    const matchData = script.innerHTML.match(
+                        /window\.chartData\s*=\s*(.*?);/,
+                    );
+
+                    if (matchLabels) {
+                        try {
+                            newLabels = JSON.parse(matchLabels[1]);
+                        } catch (e) {
+                            console.error("Gagal parse labels:", e);
+                        }
+                    }
+                    if (matchData) {
+                        try {
+                            newData = JSON.parse(matchData[1]);
+                        } catch (e) {
+                            console.error("Gagal parse data:", e);
+                        }
+                    }
+                }
+            });
+
+            // Log untuk mengecek apakah data dari server masuk
+            console.log(
+                `[DEBUG] Periode: ${period}`,
+                "Labels:",
+                newLabels,
+                "Data:",
+                newData,
+            );
+
+            if (chartInstance && newLabels && newData) {
+                chartInstance.data.labels = newLabels;
+                chartInstance.data.datasets[0].data = newData;
+
+                currentPeriod = period;
+
+                if (chartInstance.options.scales.x.title) {
+                    chartInstance.options.scales.x.title.text = getXAxisTitle();
+                }
+
+                chartInstance.update();
+            } else {
+                console.warn("Data tidak valid atau ChartInstance belum siap.");
+            }
+
+            updatePeriodText();
+
+            document
+                .querySelectorAll(".period-btn")
+                .forEach((btn) => btn.classList.remove("active"));
+            const activeBtn = document.querySelector(
+                `.period-btn[data-period="${period}"]`,
+            );
+            if (activeBtn) activeBtn.classList.add("active");
+        })
+        .catch((error) => {
+            console.error("Gagal memuat data grafik:", error);
+            if (periodText) periodText.innerHTML = "Gagal memuat data.";
+            window.location.href = `/kDashboard?period=${period}`;
+        });
 }
 
 function initEventListeners() {
@@ -334,7 +463,6 @@ function initEventListeners() {
         });
     });
 
-    // Logout
     const logoutBtn = document.getElementById("logoutBtn");
     if (logoutBtn) {
         logoutBtn.addEventListener("click", function (e) {
@@ -350,7 +478,6 @@ function initEventListeners() {
         });
     }
 
-    // Verifikasi buttons
     document.querySelectorAll(".verify-btn").forEach((btn) => {
         btn.addEventListener("click", function () {
             const id = this.dataset.id;
@@ -367,7 +494,6 @@ function initEventListeners() {
         });
     });
 
-    // Click outside modal
     window.onclick = function (e) {
         const fullHistoryModal = document.getElementById("fullHistoryModal");
         const detailModal = document.getElementById("detailTransaksiModal");

@@ -27,7 +27,7 @@
 }
 
 .logout-btn {
-    background: #eef2f5;
+    background: rgba(255, 255, 240, 0.9);
     border: none;
     color: #b6695a;
     cursor: pointer;
@@ -213,7 +213,7 @@
     transform: translateY(-2px);
 }
 
-/* ========== TABEL ========== */
+/* ========== TABEL (SAMA SEPERTI WARGA) ========== */
 .table-responsive {
     overflow-x: auto;
 }
@@ -225,18 +225,33 @@ table {
 }
 
 th {
-    text-align: left;
-    padding: 14px 12px;
+    text-align: center;
+    padding: 14px 16px;
     color: #5f7c8b;
     font-weight: 600;
+    font-size: 0.85rem;
     border-bottom: 2px solid #e9edf2;
-    background: #fafcfc;
+    background-color: #f8fafc;
 }
 
 td {
-    padding: 14px 12px;
-    border-bottom: 1px solid #f0f3f8;
+    text-align: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e9edf2;
     vertical-align: middle;
+    color: #1e2f3a;
+    font-size: 0.85rem;
+}
+
+td div {
+    font-weight: 400;
+    font-size: 0.9rem;
+    color: #1e2f3a;
+}
+
+td small {
+    color: #999;
+    font-size: 0.75rem;
 }
 
 /* ========== STATUS BADGE ========== */
@@ -266,21 +281,21 @@ td {
 
 /* ========== TOMBOL DETAIL ========== */
 .detail-btn {
-    background: #2e7d64;
-    color: white;
+    background: #eef2f5;
+    color: #5a6e7c;
     border: none;
-    padding: 6px 18px;
+    padding: 6px 14px;
     border-radius: 25px;
     cursor: pointer;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 500;
     transition: 0.2s;
     white-space: nowrap;
 }
 
 .detail-btn:hover {
-    background: #1b5e4a;
-    transform: scale(0.97);
+    background: #2e7d64;
+    color: white;
 }
 
 /* ========== MODAL FULL HISTORY ========== */
@@ -294,6 +309,7 @@ td {
     background: rgba(0, 0, 0, 0.6);
     z-index: 2000;
     backdrop-filter: blur(4px);
+    overflow-y: auto;
 }
 
 .full-history-content {
@@ -308,14 +324,8 @@ td {
 }
 
 @keyframes modalSlideIn {
-    from {
-        transform: translateY(-50px);
-        opacity: 0;
-    }
-    to {
-        transform: translateY(0);
-        opacity: 1;
-    }
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
 }
 
 .full-history-header {
@@ -324,25 +334,32 @@ td {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: linear-gradient(135deg, #2e7d64, #1b5e4a);
+    background: white;
     border-radius: 32px 32px 0 0;
 }
 
 .full-history-header h3 {
     margin: 0;
-    color: white;
+    color: #2c3e4e;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.full-history-header h3 i {
+    color: #2e7d64;
 }
 
 .full-history-close {
     font-size: 28px;
     cursor: pointer;
-    color: white;
+    color: #9aaeb9;
     transition: 0.2s;
 }
 
 .full-history-close:hover {
-    opacity: 0.8;
-    transform: scale(1.1);
+    color: #e76d6d;
 }
 
 .full-history-body {
@@ -477,6 +494,15 @@ td {
     color: #2e7d64;
 }
 
+/* ========== TAMBAHAN: HEADER FLEX UNTUK CHART & FILTER ========== */
+.chart-header-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
 /* ========== RESPONSIVE ========== */
 @media (max-width: 780px) {
     .dashboard-container {
@@ -499,6 +525,20 @@ td {
     .period-btn {
         padding: 6px 16px;
         font-size: 0.75rem;
+    }
+    
+    .chart-header-flex {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .chart-header-flex .filter-period {
+        width: 100%;
+        justify-content: flex-start;
+        margin-top: 10px;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
     }
     
     .full-history-content,
